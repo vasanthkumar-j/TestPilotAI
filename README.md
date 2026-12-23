@@ -1,7 +1,7 @@
 # TestPilot AI
 
-[![CI](https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>/actions/workflows/ci.yml/badge.svg)](https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>/actions/workflows/ci.yml)
-[![CD](https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>/actions/workflows/cd.yml/badge.svg)](https://github.com/<YOUR_GITHUB_USERNAME>/<YOUR_REPO_NAME>/actions/workflows/cd.yml)
+[![CI](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/ci.yml/badge.svg)](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/ci.yml)
+[![CD](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/cd.yml/badge.svg)](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/cd.yml)
 
 **AI-Powered Test Case Generation & QA Analytics Framework** built with Java 17, Spring Boot, Thymeleaf, and MySQL — containerized with Docker, tested and deployed with GitHub Actions to AWS EC2.
 
