@@ -5,8 +5,8 @@
 
 **AI-Powered Test Case Generation & QA Analytics Framework** built with Java 17, Spring Boot, Thymeleaf, and MySQL — containerized with Docker, tested and deployed with GitHub Actions to AWS EC2.
 
-- **Live Demo:** `https://<your-domain-or-ec2-url>` *(placeholder)*
-- **Health Endpoint:** `https://<your-domain-or-ec2-url>/actuator/health` *(placeholder)*
+- **Live Demo:** [https://testpilotai-73gh.onrender.com](https://testpilotai-73gh.onrender.com)
+- **Health Endpoint:** [https://testpilotai-73gh.onrender.com/actuator/health](https://testpilotai-73gh.onrender.com/actuator/health)
 
 ---
 
