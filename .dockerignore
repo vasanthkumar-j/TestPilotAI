@@ -1,0 +1,38 @@
+# Version control & CI
+.git
+.github
+.gitignore
+.gitattributes
+
+# Build output
+target/
+
+# IDEs & editors
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Environment files & secrets (never include in Docker build context)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# Docs & Docker files
+*.md
+Dockerfile
+docker-compose*.yml
+.dockerignore
+HELP.md
+*.zip
+*.pdf
