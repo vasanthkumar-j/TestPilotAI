@@ -1,5 +1,6 @@
 package com.vasanth.TestPilotAI.testcase.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,8 +17,11 @@ public class TestCase {
     private String duplicateStatus;
     private String testCaseId;
     private String title;
+    @Column(length = 2000)
     private String steps;
+    @Column(length = 2000)
     private String expectedResult;
+    @Column(length = 2000)
     private String actualResult;
     private String status;
     private Long requirementId;

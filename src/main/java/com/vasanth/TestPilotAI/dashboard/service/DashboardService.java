@@ -1,13 +1,18 @@
 package com.vasanth.TestPilotAI.dashboard.service;
 
 import com.vasanth.TestPilotAI.dashboard.model.DashboardResponse;
-import org.springframework.stereotype.Service;
 import com.vasanth.TestPilotAI.requirement.repository.RequirementRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import com.vasanth.TestPilotAI.testcase.repository.TestCaseRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 @Service
 public class DashboardService {
+
+    private static final Logger log = LoggerFactory.getLogger(DashboardService.class);
+
     @Autowired
     private RequirementRepository requirementRepository;
 
@@ -25,7 +30,8 @@ public class DashboardService {
         if (totalTestCases > 0) {
             coverage = ((double) highRisk / totalTestCases) * 100;
         }
-        System.out.println("Requirement Count = " + totalRequirements);
+        log.debug("Dashboard metrics: requirements={} testCases={} highRisk={} duplicates={}",
+                totalRequirements, totalTestCases, highRisk, duplicateCount);
         return new DashboardResponse(
                 (int) totalRequirements,
                 (int) totalTestCases,

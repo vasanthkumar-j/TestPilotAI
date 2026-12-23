@@ -2,17 +2,25 @@ package com.vasanth.TestPilotAI.ai.controller;
 
 import com.vasanth.TestPilotAI.ai.model.AiResponse;
 import com.vasanth.TestPilotAI.ai.service.AiService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-import java.util.List;
 import com.vasanth.TestPilotAI.requirement.entity.Requirement;
 import com.vasanth.TestPilotAI.requirement.service.RequirementService;
 import com.vasanth.TestPilotAI.testcase.entity.TestCase;
 import com.vasanth.TestPilotAI.testcase.repository.TestCaseRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/ai")
 public class AiController {
+
+    private static final Logger log = LoggerFactory.getLogger(AiController.class);
 
     @Autowired
     private AiService aiService;
@@ -31,7 +39,7 @@ public class AiController {
         req.setDescription(requirement);
         req.setPriority("High");
         req.setStatus("New");
-        requirementService.saveRequirement(req);
+        Requirement savedReq = requirementService.saveRequirement(req);
 
         List<AiResponse> responses = aiService.generateTestCases(requirement);
 
@@ -47,9 +55,12 @@ public class AiController {
             testCase.setRiskScore(ai.getRiskScore());
             testCase.setDuplicateStatus(ai.getDuplicateStatus());
             testCase.setStatus("Pending");
-            System.out.println("Risk Score = " + ai.getRiskScore());
-            System.out.println("Priority = " + ai.getPriority());
-            System.out.println("Duplicate = " + ai.getDuplicateStatus());
+            if (savedReq != null) {
+                testCase.setRequirementId(savedReq.getId());
+            }
+
+            log.info("Saving generated testCaseId={} priority={} riskScore={} duplicateStatus={}",
+                    ai.getTestCaseId(), ai.getPriority(), ai.getRiskScore(), ai.getDuplicateStatus());
 
             testCaseRepository.save(testCase);
         }

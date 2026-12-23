@@ -2,11 +2,13 @@ package com.vasanth.TestPilotAI.service;
 
 import com.vasanth.TestPilotAI.entity.User;
 import com.vasanth.TestPilotAI.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,14 +25,35 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
+    private PasswordEncoder passwordEncoder;
     private UserService userService;
 
+    @BeforeEach
+    void setUp() {
+        passwordEncoder = new BCryptPasswordEncoder();
+        userService = new UserService(userRepository, passwordEncoder);
+    }
+
     @Test
-    void loginUser_returnsUserWhenCredentialsMatch() {
+    void saveUser_hashesPasswordWithBcrypt() {
         User user = new User();
         user.setEmail("qa@example.com");
-        user.setPassword("secret-pass");
+        user.setPassword("plain-password");
+
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        User saved = userService.saveUser(user);
+
+        assertThat(saved.getPassword()).isNotEqualTo("plain-password");
+        assertThat(saved.getPassword()).startsWith("$2");
+        assertThat(passwordEncoder.matches("plain-password", saved.getPassword())).isTrue();
+    }
+
+    @Test
+    void loginUser_returnsUserWhenBcryptPasswordMatches() {
+        User user = new User();
+        user.setEmail("qa@example.com");
+        user.setPassword(passwordEncoder.encode("secret-pass"));
 
         when(userRepository.findByEmail("qa@example.com")).thenReturn(user);
 
@@ -43,7 +66,7 @@ class UserServiceTest {
     void loginUser_returnsNullWhenPasswordDoesNotMatch() {
         User user = new User();
         user.setEmail("qa@example.com");
-        user.setPassword("secret-pass");
+        user.setPassword(passwordEncoder.encode("secret-pass"));
 
         when(userRepository.findByEmail("qa@example.com")).thenReturn(user);
 
@@ -58,10 +81,11 @@ class UserServiceTest {
     }
 
     @Test
-    void updateUser_updatesFieldsWhenFoundAndReturnsNullWhenMissing() {
+    void updateUser_hashesNewPasswordAndReturnsNullWhenMissing() {
         User existing = new User();
         existing.setId(1L);
         existing.setName("Old");
+        existing.setPassword(passwordEncoder.encode("old-pass"));
 
         User updates = new User();
         updates.setName("New");
@@ -76,6 +100,7 @@ class UserServiceTest {
         assertThat(updated).isNotNull();
         assertThat(updated.getName()).isEqualTo("New");
         assertThat(updated.getEmail()).isEqualTo("new@example.com");
+        assertThat(passwordEncoder.matches("updated-pass", updated.getPassword())).isTrue();
 
         assertThat(userService.updateUser(99L, updates)).isNull();
         verify(userRepository).save(existing);

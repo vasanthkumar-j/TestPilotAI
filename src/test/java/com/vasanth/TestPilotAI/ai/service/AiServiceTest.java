@@ -1,58 +1,108 @@
 package com.vasanth.TestPilotAI.ai.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vasanth.TestPilotAI.ai.model.AiResponse;
+import com.vasanth.TestPilotAI.testcase.entity.TestCase;
+import com.vasanth.TestPilotAI.testcase.repository.TestCaseRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class AiServiceTest {
+
+    @Mock
+    private GeminiClient geminiClient;
+
+    @Mock
+    private TestCaseRepository testCaseRepository;
 
     private AiService aiService;
 
     @BeforeEach
     void setUp() {
-        aiService = new AiService();
+        aiService = new AiService(geminiClient, testCaseRepository, new ObjectMapper());
     }
 
     @Test
-    void generateTestCases_returnsExpectedTestCaseSet() {
-        List<AiResponse> results = aiService.generateTestCases("User should login using email and password");
+    void generateTestCases_usesGeminiResponseAndDetectsDuplicatesAndPriorities() {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generateContent(anyString())).thenReturn("""
+                ```json
+                [
+                  {
+                    "testCaseId": "TC010",
+                    "type": "Positive",
+                    "priority": "Low",
+                    "riskScore": 92,
+                    "duplicateStatus": "Unique",
+                    "title": "Valid Checkout",
+                    "steps": "1. Add item\\n2. Checkout",
+                    "expectedResult": "Order placed"
+                  },
+                  {
+                    "testCaseId": "",
+                    "type": "Negative",
+                    "priority": "High",
+                    "riskScore": 40,
+                    "duplicateStatus": "Unique",
+                    "title": "  valid   login ",
+                    "steps": "1. Submit form",
+                    "expectedResult": "Rejected"
+                  }
+                ]
+                ```
+                """);
+
+        TestCase existing = new TestCase();
+        existing.setTitle("Valid Login");
+        when(testCaseRepository.findAll()).thenReturn(List.of(existing));
+
+        List<AiResponse> results = aiService.generateTestCases("User checkout flow");
+
+        assertThat(results).hasSize(2);
+        assertThat(results.get(0).getTestCaseId()).isEqualTo("TC010");
+        assertThat(results.get(0).getPriority()).isEqualTo("High"); // derived from riskScore 92
+        assertThat(results.get(0).getDuplicateStatus()).isEqualTo("Unique");
+
+        assertThat(results.get(1).getTestCaseId()).isEqualTo("TC002"); // auto-assigned when blank
+        assertThat(results.get(1).getPriority()).isEqualTo("Low"); // derived from riskScore 40
+        assertThat(results.get(1).getDuplicateStatus()).isEqualTo("Duplicate"); // matches "Valid Login"
+    }
+
+    @Test
+    void generateTestCases_fallsBackWhenGeminiKeyNotConfigured() {
+        when(geminiClient.isConfigured()).thenReturn(false);
+        when(testCaseRepository.findAll()).thenReturn(List.of());
+
+        List<AiResponse> results = aiService.generateTestCases("Login requirement");
 
         assertThat(results).hasSize(4);
         assertThat(results)
                 .extracting(AiResponse::getTestCaseId)
                 .containsExactly("TC001", "TC002", "TC003", "TC004");
-        assertThat(results)
-                .extracting(AiResponse::getType)
-                .containsExactly("Positive", "Negative", "Validation", "Boundary");
-        assertThat(results)
-                .allSatisfy(tc -> {
-                    assertThat(tc.getTitle()).isNotBlank();
-                    assertThat(tc.getSteps()).isNotBlank();
-                    assertThat(tc.getExpectedResult()).isNotBlank();
-                    assertThat(tc.getPriority()).isNotBlank();
-                    assertThat(tc.getDuplicateStatus()).isNotBlank();
-                    assertThat(tc.getRiskScore()).isBetween(0, 100);
-                });
+        verify(geminiClient, never()).generateContent(anyString());
     }
 
     @Test
-    void generateTestCases_flagsExpectedDuplicateAndHighRiskEntries() {
-        List<AiResponse> results = aiService.generateTestCases("Any requirement");
+    void generateTestCases_fallsBackWhenGeminiThrowsException() {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generateContent(anyString())).thenThrow(new RuntimeException("Upstream timeout"));
+        when(testCaseRepository.findAll()).thenReturn(List.of());
 
-        long highPriorityCount = results.stream()
-                .filter(tc -> "High".equals(tc.getPriority()))
-                .count();
-        long duplicateCount = results.stream()
-                .filter(tc -> "Duplicate".equals(tc.getDuplicateStatus()))
-                .count();
+        List<AiResponse> results = aiService.generateTestCases("Login requirement");
 
-        assertThat(highPriorityCount).isEqualTo(2);
-        assertThat(duplicateCount).isEqualTo(1);
-        assertThat(results.get(2).getTestCaseId()).isEqualTo("TC003");
+        assertThat(results).hasSize(4);
         assertThat(results.get(2).getDuplicateStatus()).isEqualTo("Duplicate");
     }
 }

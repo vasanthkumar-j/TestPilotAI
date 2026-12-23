@@ -17,7 +17,7 @@ flowchart LR
     User["QA Engineer / Browser"] -->|HTTP / HTTPS| Nginx["Nginx Reverse Proxy (Optional)"]
     Nginx --> App["TestPilot AI (Spring Boot 3.5 / Java 17)"]
     App -->|JPA / Hibernate| DB[("MySQL 8.0 (Docker or AWS RDS)")]
-    App -.->|"GEMINI_API_KEY (Config Ready)"| Gemini["Google Gemini API"]
+    App -.->|"GEMINI_API_KEY"| Gemini["Google Gemini API"]
     App --> Actuator["Actuator (/health, /info)"]
 
     subgraph CICD["GitHub Actions CI/CD"]
@@ -51,13 +51,13 @@ flowchart LR
 ## Features
 
 - **Dashboard & Analytics** (`/` & `GET /dashboard`): Tracks total requirements, generated test cases, high-risk test cases, duplicates, and coverage percentage with Chart.js visualizations.
-- **Test Case Generation** (`POST /ai/generate`): Generates structured test cases (Positive, Negative, Validation, Boundary) from a software requirement and persists both the requirement and test cases. *(Note: `AiService` currently uses stubbed responses; `gemini.api.key` and `gemini.api.url` placeholders are already wired up for Gemini API integration.)*
+- **AI Test Case Generation** (`POST /ai/generate`): Calls the Google Gemini API (via `x-goog-api-key` header) to generate structured test cases (Positive, Negative, Validation, Boundary), links them to the saved requirement, checks duplicates against existing records, and falls back gracefully to deterministic sample cases if `GEMINI_API_KEY` is unset or unreachable.
 - **Requirement & Test Case CRUD** (`/requirements`, `/testcases`): Create, list, update (including execution status & actual results), and delete requirements and test cases.
-- **Risk Scoring & Priority** (`GET /risk`): Returns risk scores and priority classifications (`High`, `Medium`, `Low`).
-- **Duplicate Detection** (`GET /duplicates`): Flags duplicate vs unique test cases.
-- **Coverage Tracking** (`GET /coverage`): Calculates coverage percentage and status (`GOOD`, `AVERAGE`, `POOR`).
-- **PDF Report Export** (`GET /report`): Generates downloadable PDF summaries via iText.
-- **User Management** (`/users`): Basic user registration, login, update, and delete endpoints.
+- **Risk Scoring & Priority** (`GET /risk/calculate`): Computes and sorts risk scores & priorities (`High`, `Medium`, `Low`) dynamically from stored test cases.
+- **Duplicate Detection** (`GET /duplicate/check`): Detects duplicate test cases from the database using normalized title matching.
+- **Coverage Tracking** (`GET /coverage`): Calculates live requirement coverage percentage and status (`GOOD`, `AVERAGE`, `POOR`) from linked test cases.
+- **PDF Report Export** (`GET /report`): Generates downloadable PDF summaries via iText using live dashboard metrics.
+- **User Management** (`/users`): User registration, login, update, and delete endpoints with **BCrypt** password hashing.
 - **Production Readiness**: Environment-driven secrets, hardened `/actuator/health` & `/actuator/info` (all other Actuator endpoints disabled), non-root Docker container, graceful shutdown, and structured JSON logs in `prod`.
 
 ---

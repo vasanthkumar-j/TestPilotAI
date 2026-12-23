@@ -11,6 +11,7 @@ public class Requirement {
     private Long id;
 
     private String title;
+    @Column(length = 2000)
     private String description;
     private String priority;
     private String status;
