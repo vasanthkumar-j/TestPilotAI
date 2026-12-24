@@ -1,5 +1,7 @@
 # TestPilot AI — AWS Deployment Guide
 
+> **Note:** The current live deployment runs on **Render** (Docker web service, auto-deploying from GitHub `main`) with **Aiven for MySQL** (TLS). The AWS EC2 steps below are kept as an optional alternative guide and are not currently used.
+
 Step-by-step guide to deploy **TestPilot AI** to an **AWS EC2 (Ubuntu)** instance using Docker, Docker Compose, and GitHub Actions CD.
 
 > **Cost tip:** For the lowest cost (AWS Free Tier), run **MySQL in Docker** on the same EC2 instance using the included `docker-compose.yml`. Use **AWS RDS MySQL** when you want managed backups, patching, and separation of compute and database.
