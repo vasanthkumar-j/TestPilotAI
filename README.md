@@ -63,13 +63,13 @@ flowchart LR
 
 ## Screenshots
 
-| Login | Requirement Input |
+| Dashboard | Requirement Input |
 |---|---|
-| `![Login Screenshot](docs/screenshots/login.png)` *(placeholder)* | `![Requirement Input Screenshot](docs/screenshots/requirement-input.png)` *(placeholder)* |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Requirement Input](docs/screenshots/requirement.png) |
 
-| Generated Test Cases | Dashboard |
+| Generated Test Cases | Login |
 |---|---|
-| `![Generated Test Cases Screenshot](docs/screenshots/generated-test-cases.png)` *(placeholder)* | `![Dashboard Screenshot](docs/screenshots/dashboard.png)` *(placeholder)* |
+| ![Generated Test Cases](docs/screenshots/testcases.png) | *Not yet available — login is currently a REST endpoint (`POST /users/login`) with no web UI page.* |
 
 ---
 
@@ -133,10 +133,10 @@ docker compose down
 Tests run against an in-memory **H2** database (MySQL compatibility mode), so no local MySQL or Docker instance is required.
 
 - **Frameworks:** JUnit 5, Mockito, Spring Boot Test (`@SpringBootTest`), MockMvc, AssertJ, H2, JaCoCo `0.8.12`
-- **Total Tests:** **36** (**29 unit tests** across 9 service test classes, **7 integration tests** across 3 classes)
+- **Total Tests:** **38** (**31 unit tests** across 9 service test classes, **7 integration tests** across 3 classes)
 - **Measured Coverage (JaCoCo):**
-  - **Line coverage:** **81.59%** (`390 / 478` lines)
-  - **Branch coverage:** **68.27%** (`71 / 104` branches)
+  - **Line coverage:** **81.28%** (`395 / 486` lines)
+  - **Branch coverage:** **67.54%** (`77 / 114` branches)
 
 ```bash
 # Linux / macOS

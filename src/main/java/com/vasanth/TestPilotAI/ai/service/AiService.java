@@ -36,18 +36,20 @@ public class AiService {
         List<AiResponse> generated;
 
         if (!geminiClient.isConfigured()) {
-            log.warn("GEMINI_API_KEY is not configured; returning fallback sample test cases");
+            log.warn("Gemini API failed, using fallback: GEMINI_API_KEY is not configured");
             generated = buildFallbackTestCases();
         } else {
             try {
                 String raw = geminiClient.generateContent(buildPrompt(requirement));
                 generated = parseGeminiJson(raw);
                 if (generated.isEmpty()) {
-                    log.warn("Gemini returned no test cases; falling back to sample test cases");
+                    log.warn("Gemini API failed, using fallback: empty test case list returned");
                     generated = buildFallbackTestCases();
+                } else {
+                    log.info("Gemini API call succeeded ({} test cases generated)", generated.size());
                 }
             } catch (Exception ex) {
-                log.error("Gemini API call failed ({}); falling back to sample test cases", ex.getMessage());
+                log.error("Gemini API failed, using fallback: {}", shortReason(ex));
                 generated = buildFallbackTestCases();
             }
         }
@@ -101,19 +103,31 @@ public class AiService {
     }
 
     private List<AiResponse> parseGeminiJson(String raw) throws Exception {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
         String cleaned = raw.trim();
-        if (cleaned.startsWith("```")) {
-            int firstNewline = cleaned.indexOf('\n');
-            if (firstNewline > -1) {
-                cleaned = cleaned.substring(firstNewline + 1);
-            }
-            int lastFence = cleaned.lastIndexOf("```");
-            if (lastFence > -1) {
-                cleaned = cleaned.substring(0, lastFence);
-            }
-            cleaned = cleaned.trim();
+        int firstBracket = cleaned.indexOf('[');
+        int lastBracket = cleaned.lastIndexOf(']');
+        if (firstBracket >= 0 && lastBracket > firstBracket) {
+            cleaned = cleaned.substring(firstBracket, lastBracket + 1).trim();
         }
         return objectMapper.readValue(cleaned, new TypeReference<List<AiResponse>>() {});
+    }
+
+    private String shortReason(Exception ex) {
+        if (ex instanceof org.springframework.web.client.RestClientResponseException httpEx) {
+            return "HTTP " + httpEx.getStatusCode().value() + " " + httpEx.getStatusText();
+        }
+        String msg = ex.getMessage();
+        if (msg == null || msg.isBlank()) {
+            return ex.getClass().getSimpleName();
+        }
+        String sanitized = msg.replaceAll("[\\r\\n]+", " ").trim();
+        if (sanitized.length() > 120) {
+            sanitized = sanitized.substring(0, 120) + "...";
+        }
+        return ex.getClass().getSimpleName() + ": " + sanitized;
     }
 
     private List<AiResponse> buildFallbackTestCases() {

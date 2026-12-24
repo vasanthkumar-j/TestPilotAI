@@ -105,4 +105,55 @@ class AiServiceTest {
         assertThat(results).hasSize(4);
         assertThat(results.get(2).getDuplicateStatus()).isEqualTo("Duplicate");
     }
+
+    @Test
+    void generateTestCases_extractsJsonArrayWhenSurroundedByProse() {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generateContent(anyString())).thenReturn("""
+                Here are your generated test cases:
+                ```json
+                [
+                  {
+                    "testCaseId": "TC001",
+                    "type": "Positive",
+                    "priority": "High",
+                    "riskScore": 88,
+                    "duplicateStatus": "Unique",
+                    "title": "Password Reset via OTP",
+                    "steps": "1. Request OTP\\n2. Enter valid OTP",
+                    "expectedResult": "Password reset succeeds"
+                  }
+                ]
+                ```
+                Let me know if you need more.
+                """);
+        when(testCaseRepository.findAll()).thenReturn(List.of());
+
+        List<AiResponse> results = aiService.generateTestCases("Password reset via email OTP");
+
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).getTitle()).isEqualTo("Password Reset via OTP");
+        assertThat(results.get(0).getPriority()).isEqualTo("High");
+        assertThat(results.get(0).getDuplicateStatus()).isEqualTo("Unique");
+    }
+
+    @Test
+    void generateTestCases_fallsBackOnHttpErrorFromGemini() {
+        when(geminiClient.isConfigured()).thenReturn(true);
+        when(geminiClient.generateContent(anyString())).thenThrow(
+                org.springframework.web.client.HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Not Found",
+                        org.springframework.http.HttpHeaders.EMPTY,
+                        new byte[0],
+                        null
+                )
+        );
+        when(testCaseRepository.findAll()).thenReturn(List.of());
+
+        List<AiResponse> results = aiService.generateTestCases("Password reset");
+
+        assertThat(results).hasSize(4);
+        assertThat(results.get(0).getTitle()).isEqualTo("Valid Login");
+    }
 }
