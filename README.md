@@ -1,12 +1,13 @@
 # TestPilot AI
 
 [![CI](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/ci.yml/badge.svg)](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/ci.yml)
-[![CD](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/cd.yml/badge.svg)](https://github.com/vasanthkumar-j/TestPilotAI/actions/workflows/cd.yml)
 
-**AI-Powered Test Case Generation & QA Analytics Framework** built with Java 17, Spring Boot, Thymeleaf, and MySQL — containerized with Docker, tested and deployed with GitHub Actions to AWS EC2.
+**AI-Powered Test Case Generation & QA Analytics Framework** built with Java 17, Spring Boot, Thymeleaf, and MySQL — containerized with Docker, tested with GitHub Actions CI, and deployed live on Render with Aiven MySQL.
 
 - **Live Demo:** [https://testpilotai-73gh.onrender.com](https://testpilotai-73gh.onrender.com)
 - **Health Endpoint:** [https://testpilotai-73gh.onrender.com/actuator/health](https://testpilotai-73gh.onrender.com/actuator/health)
+
+> Hosted on a free tier, so the first load after inactivity may take about 30 seconds.
 
 ---
 
@@ -14,20 +15,17 @@
 
 ```mermaid
 flowchart LR
-    User["QA Engineer / Browser"] -->|HTTP / HTTPS| Nginx["Nginx Reverse Proxy (Optional)"]
-    Nginx --> App["TestPilot AI (Spring Boot 3.5 / Java 17)"]
-    App -->|JPA / Hibernate| DB[("MySQL 8.0 (Docker or AWS RDS)")]
-    App -.->|"GEMINI_API_KEY"| Gemini["Google Gemini API"]
-    App --> Actuator["Actuator (/health, /info)"]
+    User["QA Engineer / Browser"] -->|HTTPS| Render["Render (Docker Web Service)"]
+    Render -->|TLS / JDBC| DB[("Aiven MySQL")]
+    Render -.->|"GEMINI_API_KEY"| Gemini["Google Gemini API"]
+    Render --> Actuator["Actuator (/health, /info)"]
 
-    subgraph CICD["GitHub Actions CI/CD"]
-        GH["Push / PR to main"] --> CI["CI: Maven Build & Tests"]
-        CI -->|On main success| CD["CD: Docker Build & Push"]
-        CD --> Hub["Docker Hub"]
-        CD -->|SSH Deploy| EC2["AWS EC2 (Docker Compose)"]
+    subgraph CI["GitHub Actions CI"]
+        GH["Push / PR to main"] --> Build["Maven Build, Tests & JaCoCo"]
+        Build --> Artifacts["Surefire & JaCoCo Artifacts"]
     end
 
-    Hub -.->|docker compose pull| App
+    GH -.->|Auto-deploy from main| Render
 ```
 
 ---
@@ -38,13 +36,14 @@ flowchart LR
 |---|---|
 | Language & Runtime | Java 17 (Eclipse Temurin) |
 | Framework | Spring Boot 3.5.3 (Web, Thymeleaf, Data JPA, Validation, Actuator) |
-| Database | MySQL 8.0 (H2 in-memory for automated tests) |
+| Security | BCrypt password hashing (`spring-security-crypto`), env-driven secrets |
+| Database | MySQL 8.0 (Aiven MySQL in prod, H2 in-memory for tests) |
 | PDF Reporting | iText PDF 5.5 |
 | Build Tool | Maven 3.9 (Maven Wrapper `mvnw` / `mvnw.cmd`) |
-| Testing | JUnit 5, Mockito, Spring Boot Test, MockMvc |
+| Testing & Coverage | JUnit 5, Mockito, Spring Boot Test, MockMvc, AssertJ, JaCoCo 0.8.12 |
 | Monitoring & Logging | Spring Boot Actuator + built-in Logstash JSON structured logging (`prod`) |
 | Containerization | Multi-stage Docker (`eclipse-temurin:17-jre-alpine`), Docker Compose |
-| CI/CD & Cloud | GitHub Actions, Docker Hub, AWS EC2 (Ubuntu), optional RDS & Nginx/Certbot |
+| CI & Hosting | GitHub Actions CI, Render (Docker), Aiven MySQL (optional AWS EC2 guide in `DEPLOYMENT.md`) |
 
 ---
 
@@ -64,9 +63,13 @@ flowchart LR
 
 ## Screenshots
 
-| Dashboard | Generated Test Cases |
+| Login | Requirement Input |
 |---|---|
-| `![Dashboard Screenshot](docs/screenshots/dashboard.png)` *(placeholder)* | `![Test Cases Screenshot](docs/screenshots/test-cases.png)` *(placeholder)* |
+| `![Login Screenshot](docs/screenshots/login.png)` *(placeholder)* | `![Requirement Input Screenshot](docs/screenshots/requirement-input.png)` *(placeholder)* |
+
+| Generated Test Cases | Dashboard |
+|---|---|
+| `![Generated Test Cases Screenshot](docs/screenshots/generated-test-cases.png)` *(placeholder)* | `![Dashboard Screenshot](docs/screenshots/dashboard.png)` *(placeholder)* |
 
 ---
 
@@ -125,19 +128,25 @@ docker compose down
 
 ---
 
-## Running Tests
+## Testing
 
-Tests use an in-memory **H2** database (MySQL compatibility mode), so no local MySQL or Docker instance is required:
+Tests run against an in-memory **H2** database (MySQL compatibility mode), so no local MySQL or Docker instance is required.
+
+- **Frameworks:** JUnit 5, Mockito, Spring Boot Test (`@SpringBootTest`), MockMvc, AssertJ, H2, JaCoCo `0.8.12`
+- **Total Tests:** **36** (**29 unit tests** across 9 service test classes, **7 integration tests** across 3 classes)
+- **Measured Coverage (JaCoCo):**
+  - **Line coverage:** **81.59%** (`390 / 478` lines)
+  - **Branch coverage:** **68.27%** (`71 / 104` branches)
 
 ```bash
 # Linux / macOS
-./mvnw clean test
+./mvnw -B clean verify
 
 # Windows (PowerShell)
-.\mvnw.cmd clean test
+.\mvnw.cmd -B clean verify
 ```
 
-Surefire reports are generated under `target/surefire-reports/`.
+Reports are generated at `target/surefire-reports/` and `target/site/jacoco/` (and uploaded as artifacts on every GitHub Actions CI run).
 
 ---
 
@@ -145,7 +154,7 @@ Surefire reports are generated under `target/surefire-reports/`.
 
 | Endpoint | Status | Notes |
 |---|---|---|
-| `/actuator/health` | Exposed | Returns `{"status":"UP"}` (details hidden in `prod`) |
+| `/actuator/health` | Exposed | Returns `{"status":"UP","groups":["liveness","readiness"]}` (details hidden in `prod`) |
 | `/actuator/info` | Exposed | Safe app metadata (`name`, `description`, `version`) |
 | `/actuator/env`, `/beans`, `/mappings`, etc. | Disabled (`404`) | Blocked via `management.endpoints.access.default=none` |
 
@@ -153,8 +162,8 @@ Surefire reports are generated under `target/surefire-reports/`.
 
 ## Deployment
 
-For step-by-step AWS EC2, Docker Compose, optional RDS MySQL, GitHub Secrets, Nginx, and Let's Encrypt HTTPS instructions, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+- **Live Hosting:** **Render** (Docker web service, built from `Dockerfile`, auto-deploys from `main`)
+- **Database:** **Aiven for MySQL** (TLS/SSL enabled via `sslMode=REQUIRED`)
+- **Environment Variables:** Configured directly in Render (see **[.env.example](.env.example)** for the full variable list; never commit `.env` or real secrets).
 
-### Environment Variables
-
-See **[.env.example](.env.example)** for the complete list of configuration variables. Never commit `.env` or any real credentials to version control.
+An optional step-by-step **AWS EC2 (+ optional RDS, Nginx, Let's Encrypt HTTPS)** deployment guide is also available in **[DEPLOYMENT.md](DEPLOYMENT.md)** (not currently used for the live deployment).
